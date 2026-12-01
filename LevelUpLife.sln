@@ -14,6 +14,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.editorconfig = .editorconfig
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LevelUpLife.Api", "LevelUpLife.Api\LevelUpLife.Api.csproj", "{A7DD8242-1959-4BE0-B325-098804DD8047}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{1E1D722B-16D3-4B13-ADD9-1C7EEC9713DF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1E1D722B-16D3-4B13-ADD9-1C7EEC9713DF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1E1D722B-16D3-4B13-ADD9-1C7EEC9713DF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A7DD8242-1959-4BE0-B325-098804DD8047}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7DD8242-1959-4BE0-B325-098804DD8047}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7DD8242-1959-4BE0-B325-098804DD8047}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7DD8242-1959-4BE0-B325-098804DD8047}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

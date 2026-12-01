@@ -1,0 +1,58 @@
+# Проверка API в Visual Studio (файл .http). Нажимай «Отправить запрос» над каждым запросом.
+@host = http://localhost:5080
+
+### 1. Проверка связи
+GET {{host}}/api/health
+
+### 2. Регистрация (в ответе придёт token — вставь его в переменную ниже)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "milana", "password": "secret1", "displayName": "Милана" }
+
+### 3. Вход
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "milana", "password": "secret1" }
+
+### Токен из ответа на вход
+@token = ВСТАВЬ_ТОКЕН_СЮДА
+
+### 4. Текущий пользователь
+GET {{host}}/api/users/me
+Authorization: Bearer {{token}}
+
+### 5. Категории
+GET {{host}}/api/categories
+Authorization: Bearer {{token}}
+
+### 6. Создать привычку
+POST {{host}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Утренняя зарядка", "categoryId": 1, "difficulty": 1, "daysOfWeek": "1111111" }
+
+### 7. Список привычек на дату
+GET {{host}}/api/habits?date=2026-11-16&onlyScheduled=true
+Authorization: Bearer {{token}}
+
+### 8. Отметить привычку выполненной (подставь id привычки)
+POST {{host}}/api/habits/1/complete?date=2026-11-16
+Authorization: Bearer {{token}}
+
+### 9. Таблица лидеров
+GET {{host}}/api/leaderboard?count=10
+Authorization: Bearer {{token}}
+
+### 10. Моё место в рейтинге
+GET {{host}}/api/leaderboard/rank
+Authorization: Bearer {{token}}
+
+### 11. Запрос без токена (должен вернуть 401)
+GET {{host}}/api/habits
+
+### 12. Выход
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{token}}
