@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\LevelUpLife.Client\LevelUpLife.Client.csproj" />
     <ProjectReference Include="..\LevelUpLife.Core\LevelUpLife.Core.csproj" />
   </ItemGroup>
 

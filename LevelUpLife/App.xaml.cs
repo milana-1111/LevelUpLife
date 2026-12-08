@@ -1,31 +1,29 @@
 using System;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
-using LevelUpLife.Core.Data;
-using LevelUpLife.Core.Models;
-using LevelUpLife.Core.Security;
+using LevelUpLife.Client;
 using LevelUpLife.Core.Services;
 using LevelUpLife.Core.Validation;
 using LevelUpLife.Infrastructure;
 using LevelUpLife.ViewModels;
 using LevelUpLife.Views;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
 namespace LevelUpLife;
 
 /// <summary>
-/// Точка входа приложения: настройка внедрения зависимостей, логов, базы данных
-/// и выбор первого окна (вход или главное окно, если сессия сохранилась).
+/// Точка входа приложения: настройка внедрения зависимостей, логов и подключения к серверу,
+/// затем выбор первого окна (вход или главное окно, если сессия сохранилась).
 /// </summary>
 public partial class App : Application
 {
     private ServiceProvider? _provider;
 
     /// <summary>
-    /// Запускает приложение: готовит папку данных, логи, сервисы и базу, затем открывает первое окно.
+    /// Запускает приложение: готовит папку данных, логи и сервисы, затем открывает первое окно.
     /// </summary>
     /// <param name="e">Параметры запуска.</param>
     protected override void OnStartup(StartupEventArgs e)
@@ -47,7 +45,6 @@ public partial class App : Application
             DispatcherUnhandledException += OnDispatcherUnhandledException;
 
             _provider = ConfigureServices(dataDirectory);
-            InitializeDatabase(_provider);
             StartFirstWindow(_provider);
         }
         catch (Exception ex)
@@ -75,25 +72,31 @@ public partial class App : Application
 
     /// <summary>
     /// Регистрирует все сервисы, ViewModel и окна в контейнере зависимостей.
+    /// Данные приложение получает с сервера, поэтому локальной базы данных у него нет.
     /// </summary>
-    /// <param name="dataDirectory">Папка для базы данных, токена сессии и логов.</param>
+    /// <param name="dataDirectory">Папка для токена сессии, настроек и логов.</param>
     /// <returns>Готовый контейнер зависимостей.</returns>
     private static ServiceProvider ConfigureServices(string dataDirectory)
     {
-        string databasePath = Path.Combine(dataDirectory, "levelup.db");
+        ApiSettings settings = ApiSettings.Load(dataDirectory);
         string sessionPath = Path.Combine(dataDirectory, "session.token");
 
         var services = new ServiceCollection();
 
-        services.AddDbContextFactory<AppDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
+        services.AddSingleton(settings);
+        services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(5) });
+        services.AddSingleton<ISessionStore>(_ => new FileSessionStore(sessionPath));
+        services.AddSingleton(sp => new ApiClient(
+            sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<ISessionStore>(),
+            settings));
+        services.AddSingleton<IServerConnection, ServerConnection>();
 
-        services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<InputValidator>();
         services.AddSingleton<XpCalculator>();
-        services.AddSingleton<ISessionStore>(_ => new FileSessionStore(sessionPath));
-        services.AddSingleton<IAuthService, AuthService>();
-        services.AddSingleton<IHabitService, HabitService>();
-        services.AddSingleton<ILeaderboardService, LeaderboardService>();
+        services.AddSingleton<IAuthService, ApiAuthService>();
+        services.AddSingleton<IHabitService, ApiHabitService>();
+        services.AddSingleton<ILeaderboardService, ApiLeaderboardService>();
         services.AddSingleton<IUserContext, UserContext>();
         services.AddSingleton<IWindowService, WindowService>();
 
@@ -112,18 +115,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Создаёт файл базы данных и таблицы, если их ещё нет.
-    /// </summary>
-    /// <param name="provider">Контейнер зависимостей.</param>
-    private static void InitializeDatabase(IServiceProvider provider)
-    {
-        var factory = provider.GetRequiredService<IDbContextFactory<AppDbContext>>();
-        using AppDbContext db = factory.CreateDbContext();
-        db.Database.EnsureCreated();
-    }
-
-    /// <summary>
-    /// Пытается восстановить сессию. Если получилось, открывает главное окно, иначе окно входа.
+    /// Пытается восстановить сессию на сервере. Если получилось, открывает главное окно, иначе окно входа.
     /// </summary>
     /// <param name="provider">Контейнер зависимостей.</param>
     private static void StartFirstWindow(IServiceProvider provider)

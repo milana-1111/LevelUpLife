@@ -17,16 +17,22 @@ public class ApiClient
 
     private readonly HttpClient _http;
     private readonly ISessionStore _tokenStore;
+    private readonly ApiSettings? _settings;
 
     /// <summary>
     /// Создаёт клиент.
     /// </summary>
-    /// <param name="http">HTTP-клиент с адресом сервера и ограничением времени ожидания.</param>
+    /// <param name="http">HTTP-клиент с ограничением времени ожидания.</param>
     /// <param name="tokenStore">Хранилище токена сессии на компьютере пользователя.</param>
-    public ApiClient(HttpClient http, ISessionStore tokenStore)
+    /// <param name="settings">
+    /// Настройки с адресом сервера. Если заданы, адрес берётся из них при каждом запросе,
+    /// поэтому его можно менять, не перезапуская приложение. Если не заданы, адрес берётся у HttpClient.
+    /// </param>
+    public ApiClient(HttpClient http, ISessionStore tokenStore, ApiSettings? settings = null)
     {
         _http = http;
         _tokenStore = tokenStore;
+        _settings = settings;
     }
 
     /// <summary>
@@ -41,7 +47,11 @@ public class ApiClient
     /// <exception cref="ApiException">Если сервер недоступен, не ответил вовремя или прислал непонятный ответ.</exception>
     public ApiResult<T> Send<T>(HttpMethod method, string url, object? body = null, bool requireAuth = true)
     {
-        using var request = new HttpRequestMessage(method, url);
+        Uri requestUri = _settings != null
+            ? new Uri(_settings.GetBaseAddress(), url)
+            : new Uri(url, UriKind.RelativeOrAbsolute);
+
+        using var request = new HttpRequestMessage(method, requestUri);
 
         if (requireAuth)
         {
